@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolShield — Pre-Swap Solana Token Safety & Liquidity Checker</title>
+  <meta
+    name="description"
+    content="Check any Solana token in plain English before you swap. Live CoinGecko & GeckoTerminal liquidity data + Solana Mainnet RPC on-chain authority verification."
+  />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310B981'/%3E%3Cstop offset='100%25' stop-color='%2338BDF8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M32 4L8 14v16c0 15.5 10.2 29.8 24 34 13.8-4.2 24-18.5 24-34V14L32 4z'/%3E%3Cpath fill='%23090D16' d='M28 42l-9-9 3.4-3.4L28 35.2l13.6-13.6L45 25 28 42z'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- 顶部导航栏 -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="./" class="brand" aria-label="SolShield Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <path d="M12 2L4 5.5v6c0 5.4 3.4 10.3 8 11.8 4.6-1.5 8-6.4 8-11.8v-6L12 2z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M8.8 12.2l2.1 2.1 4.4-4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>SolShield</strong>
+          <small>Pre-Swap Safety</small>
+        </span>
+      </a>
+
+      <div class="topbar-meta">
+        <!-- CoinGecko 实时 SOL 价格条 -->
+        <div class="sol-ticker" id="solTicker" title="Live SOL/USD price from CoinGecko API">
+          <span class="ticker-dot"></span>
+          <span class="ticker-label">SOL</span>
+          <span class="ticker-price" id="solPriceVal">Loading...</span>
+          <span class="ticker-change" id="solChangeVal"></span>
+        </div>
+
+        <!-- 醒目的 CoinGecko 官方归属徽章 -->
+        <a
+          class="cg-badge"
+          href="https://www.coingecko.com/en/api"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Market & DEX liquidity data powered by CoinGecko API"
+        >
+          <span class="cg-dot" aria-hidden="true"></span>
+          <span>Powered by <strong>CoinGecko API</strong></span>
+        </a>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost btn-icon" id="openSettingsBtn" title="API & RPC Settings" aria-label="API and RPC Settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+
+        <button type="button" class="btn btn-primary" id="walletBtn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="6" width="20" height="14" rx="3"/>
+            <path d="M16 13h4"/>
+            <path d="M6 6V5a2 2 0 0 1 2-2h9"/>
+          </svg>
+          <span id="walletBtnText">Connect Wallet</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- 钱包已连接信息条 -->
+    <section class="wallet-strip glass-card hidden" id="walletStrip" aria-live="polite">
+      <div class="wallet-strip-left">
+        <span class="status-pill pill-green" id="walletProviderBadge">Phantom</span>
+        <span class="mono" id="walletAddressText">—</span>
+        <span class="wallet-divider">•</span>
+        <span class="wallet-balance">
+          <strong id="walletSolBalance">0.0000 SOL</strong>
+          <small id="walletUsdBalance"></small>
+        </span>
+      </div>
+      <div class="wallet-strip-right">
+        <button type="button" class="btn btn-ghost btn-sm" id="refreshBalanceBtn">Refresh Balance</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="disconnectWalletBtn">Disconnect</button>
+      </div>
+    </section>
+
+    <!-- 首屏搜索与一键预设 -->
+    <section class="hero">
+      <div class="hero-eyebrow">
+        <span class="eyebrow-badge">Solana Mainnet Live</span>
+        <span>Zero jargon • Built for everyday crypto users</span>
+      </div>
+      <h1>Know if a Solana token is safe <span>before you swap</span>.</h1>
+      <p class="hero-subtitle">
+        Paste any Solana token address to get an instant plain-English safety verdict powered by
+        <strong>CoinGecko</strong> DEX liquidity data and live <strong>Solana on-chain</strong> permission checks.
+      </p>
+
+      <form class="search-form glass-card" id="searchForm" autocomplete="off">
+        <div class="search-input-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="M21 21l-4.35-4.35"/>
+          </svg>
+          <input
+            type="text"
+            id="mintInput"
+            placeholder="Paste Solana token mint address (e.g. JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN)"
+            aria-label="Solana token mint address"
+            spellcheck="false"
+            required
+          />
+          <button type="button" class="clear-btn hidden" id="clearInputBtn" aria-label="Clear address">×</button>
+        </div>
+        <button type="submit" class="btn btn-accent" id="checkBtn">
+          <span>Check Safety</span>
+        </button>
+      </form>
+
+      <div class="presets-row">
+        <span class="presets-label">Try popular tokens:</span>
+        <div class="presets-list" id="presetsList"></div>
+      </div>
+    </section>
+
+    <!-- 加载与错误提示状态 -->
+    <section class="state-banner glass-card hidden" id="loadingBanner" aria-live="polite">
+      <div class="spinner"></div>
+      <div>
+        <strong>Running live safety check...</strong>
+        <p class="muted">Querying CoinGecko / GeckoTerminal Solana pools &amp; Solana Mainnet RPC account authorities.</p>
+      </div>
+    </section>
+
+    <section class="state-banner state-error glass-card hidden" id="errorBanner" role="alert">
+      <div class="error-icon">!</div>
+      <div>
+        <strong id="errorTitle">Could not check this token</strong>
+        <p id="errorMessage" class="muted"></p>
+      </div>
+    </section>
+
+    <!-- 安全体检报告主体 -->
+    <section class="report hidden" id="reportSection" aria-live="polite">
+      <!-- 1. 红黄绿总览结论卡片 -->
+      <article class="verdict-card glass-card" id="verdictCard">
+        <div class="verdict-top">
+          <div class="token-identity">
+            <div class="token-avatar" id="tokenAvatar">?</div>
+            <div>
+              <div class="token-name-row">
+                <h2 id="tokenName">—</h2>
+                <span class="token-symbol" id="tokenSymbol">—</span>
+                <span class="status-pill" id="verdictPill">—</span>
+              </div>
+              <div class="token-address-row">
+                <span class="mono muted" id="tokenAddressShort">—</span>
+                <button type="button" class="link-btn" id="copyMintBtn">Copy Mint</button>
+                <span class="muted">•</span>
+                <button type="button" class="link-btn" id="shareLinkBtn">Share Pre-Swap Link</button>
+                <span class="muted">•</span>
+                <a id="solscanTokenLink" class="link-btn" href="#" target="_blank" rel="noopener noreferrer">Solscan ↗</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="verdict-score-box">
+            <div class="price-stack">
+              <div class="live-price" id="tokenPrice">—</div>
+              <div class="price-change" id="tokenPriceChange">—</div>
+            </div>
+            <div class="score-ring" id="scoreRing">
+              <strong id="safetyScore">—</strong>
+              <span>/ 100</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="verdict-summary" id="verdictSummary">—</div>
+      </article>
+
+      <!-- 2. 核心市场指标卡片组 -->
+      <div class="metrics-grid">
+        <div class="metric-card glass-card">
+          <span class="metric-label">Total Pool Liquidity</span>
+          <strong class="metric-value" id="metricLiquidity">—</strong>
+          <span class="metric-sub" id="metricTopPool">Top pool: —</span>
+        </div>
+        <div class="metric-card glass-card">
+          <span class="metric-label">24h Trading Volume</span>
+          <strong class="metric-value" id="metricVolume">—</strong>
+          <span class="metric-sub">Across Solana DEXs</span>
+        </div>
+        <div class="metric-card glass-card">
+          <span class="metric-label">Fully Diluted Value (FDV)</span>
+          <strong class="metric-value" id="metricFdv">—</strong>
+          <span class="metric-sub" id="metricLiqRatio">Liq / FDV: —</span>
+        </div>
+        <div class="metric-card glass-card">
+          <span class="metric-label">Oldest Active Pool</span>
+          <strong class="metric-value" id="metricPoolAge">—</strong>
+          <span class="metric-sub" id="metricPoolCount">Pools scanned: —</span>
+        </div>
+      </div>
+
+      <!-- 3. 24h 买卖压力条 + 快速滑点估算器 -->
+      <div class="two-col-grid">
+        <article class="glass-card panel-card">
+          <div class="panel-header">
+            <div>
+              <h3>24h Buy vs. Sell Pressure</h3>
+              <p class="muted">Real transaction count across top Solana liquidity pools.</p>
+            </div>
+            <span class="status-pill pill-neutral" id="tradesCountBadge">0 trades</span>
+          </div>
+
+          <div class="pressure-bar-wrap">
+            <div class="pressure-labels">
+              <span class="text-green" id="buysLabel">Buys: 0 (50%)</span>
+              <span class="text-red" id="sellsLabel">Sells: 0 (50%)</span>
+            </div>
+            <div class="pressure-track" role="img" aria-label="24 hour buy versus sell ratio">
+              <div class="pressure-buy" id="pressureBuyBar" style="width: 50%"></div>
+              <div class="pressure-sell" id="pressureSellBar" style="width: 50%"></div>
+            </div>
+          </div>
+
+          <div class="onchain-proof">
+            <div class="proof-header">
+              <strong>Live Solana On-Chain Proof</strong>
+              <span class="muted">RPC getAccountInfo (jsonParsed)</span>
+            </div>
+            <dl class="proof-grid">
+              <div>
+                <dt>Mint Authority</dt>
+                <dd class="mono" id="proofMintAuth">—</dd>
+              </div>
+              <div>
+                <dt>Freeze Authority</dt>
+                <dd class="mono" id="proofFreezeAuth">—</dd>
+              </div>
+              <div>
+                <dt>Decimals</dt>
+                <dd class="mono" id="proofDecimals">—</dd>
+              </div>
+              <div>
+                <dt>Total Supply</dt>
+                <dd class="mono" id="proofSupply">—</dd>
+              </div>
+            </dl>
+          </div>
+        </article>
+
+        <!-- 交互式快速滑点/价格冲击估算器 -->
+        <article class="glass-card panel-card">
+          <div class="panel-header">
+            <div>
+              <h3>Quick Swap Impact Estimator</h3>
+              <p class="muted">See how much your trade size could move the price in the top pool.</p>
+            </div>
+            <span class="status-pill pill-neutral" id="impactBadge">~0.00%</span>
+          </div>
+
+          <div class="swap-input-row">
+            <label for="swapAmountInput" class="swap-label">Trade Size (USDC / USD)</label>
+            <div class="swap-field">
+              <span class="swap-prefix">$</span>
+              <input
+                type="number"
+                id="swapAmountInput"
+                min="1"
+                step="any"
+                value="1000"
+                aria-label="Swap amount in USD"
+              />
+            </div>
+          </div>
+
+          <div class="swap-presets" id="swapPresets">
+            <button type="button" class="chip" data-amount="100">$100</button>
+            <button type="button" class="chip" data-amount="500">$500</button>
+            <button type="button" class="chip active" data-amount="1000">$1,000</button>
+            <button type="button" class="chip" data-amount="10000">$10,000</button>
+            <button type="button" class="chip" data-amount="50000">$50,000</button>
+          </div>
+
+          <div class="impact-meter">
+            <div class="impact-meter-track">
+              <div class="impact-meter-fill" id="impactMeterFill" style="width: 2%"></div>
+            </div>
+            <div class="impact-stats">
+              <span>Est. Price Impact: <strong id="impactPctText">0.00%</strong></span>
+              <span>Est. Slippage Cost: <strong id="impactUsdText">$0.00</strong></span>
+            </div>
+          </div>
+
+          <p class="impact-plain" id="impactPlainText">—</p>
+        </article>
+      </div>
+
+      <!-- 4. 六项大白话安全检查清单 -->
+      <article class="glass-card panel-card">
+        <div class="panel-header">
+          <div>
+            <h3>Plain-English Safety Checklist</h3>
+            <p class="muted">Every technical signal translated into a clear question anyone can understand.</p>
+          </div>
+        </div>
+        <div class="checks-grid" id="checksGrid"></div>
+      </article>
+
+      <!-- 5. 热门 Solana DEX 流动性池列表 -->
+      <article class="glass-card panel-card">
+        <div class="panel-header">
+          <div>
+            <h3>Top Solana DEX Liquidity Pools</h3>
+            <p class="muted">Live pool reserves, 24h volume, and buy/sell activity from CoinGecko / GeckoTerminal.</p>
+          </div>
+          <a id="geckoTerminalLink" class="link-btn" href="#" target="_blank" rel="noopener noreferrer">View on GeckoTerminal ↗</a>
+        </div>
+
+        <div class="table-wrap">
+          <table class="pools-table">
+            <thead>
+              <tr>
+                <th>Pool Pair</th>
+                <th>DEX</th>
+                <th class="num">Liquidity</th>
+                <th class="num">24h Volume</th>
+                <th class="num">24h Buys / Sells</th>
+                <th class="num">Age</th>
+              </tr>
+            </thead>
+            <tbody id="poolsTableBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- 页脚与 CoinGecko 归属声明 -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <a
+          class="cg-badge"
+          href="https://www.coingecko.com/en/api"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span class="cg-dot" aria-hidden="true"></span>
+          <span>Powered by <strong>CoinGecko API</strong></span>
+        </a>
+        <p class="muted">
+          Market &amp; DEX liquidity data sourced live from CoinGecko &amp; GeckoTerminal API. On-chain authorities verified directly against Solana Mainnet RPC.
+        </p>
+      </div>
+      <div class="footer-right muted">
+        <p>Educational pre-swap safety tool — not financial advice. Always DYOR before trading.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 设置弹窗（可选 CoinGecko API Key 与自定义 RPC） -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal glass-card">
+      <div class="modal-header">
+        <h3 id="settingsTitle">API &amp; RPC Settings</h3>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeSettingsBtn" aria-label="Close settings">×</button>
+      </div>
+      <p class="muted modal-desc">
+        SolShield works out of the box with CoinGecko's public API and Solana Mainnet RPC. Optionally provide your own keys below (stored only in your browser's localStorage).
+      </p>
+      <form id="settingsForm" class="settings-form">
+        <label class="field-group">
+          <span>CoinGecko Demo / Pro API Key (Optional)</span>
+          <input type="password" id="cgKeyInput" placeholder="CG-xxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
+        </label>
+        <label class="field-group">
+          <span>Solana Mainnet RPC URL</span>
+          <input type="url" id="rpcUrlInput" placeholder="https://api.mainnet-beta.solana.com" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="resetSettingsBtn">Reset Defaults</button>
+          <button type="submit" class="btn btn-accent">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

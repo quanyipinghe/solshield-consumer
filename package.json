@@ -1,0 +1,19 @@
+{
+  "name": "solshield-consumer",
+  "version": "1.0.0",
+  "description": "SolShield — Pre-Swap Solana Token Safety & Liquidity Checker powered by CoinGecko API and Solana Mainnet RPC",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test.mjs"
+  },
+  "keywords": [
+    "solana",
+    "coingecko",
+    "geckoterminal",
+    "defi",
+    "token-safety",
+    "consumer-app"
+  ],
+  "license": "MIT"
+}
